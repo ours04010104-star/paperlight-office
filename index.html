@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f6ee" />
+    <meta
+      name="description"
+      content="Explore the Paperlight virtual office and meet the agents at work."
+    />
+    <title>Paperlight — The bullpen</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23254136'/%3E%3Cpath d='m7 14 13-6 13 6-13 6zm0 5 13 6 13-6v4l-13 6-13-6z' fill='%23e8e9bf'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span
+        >Paperlight
+      </div>
+      <span class="brand-divider"></span
+      ><span class="workspacelabel">Team workspace</span>
+      <nav aria-label="Workspace views">
+        <button id="floor-tab" class="nav-tab selected">
+          <i data-icon="floor"></i>Office floor</button
+        ><button id="team-tab" class="nav-tab">
+          <i data-icon="team"></i>Directory
+        </button>
+      </nav>
+      <span class="local"><i class="pulse"></i>Local workspace</span>
+    </header>
+    <main>
+      <section class="pagehead">
+        <div>
+          <p class="eyebrow" id="eyebrow">WORKSPACE OVERVIEW</p>
+          <h1 id="title">The bullpen<span>.</span></h1>
+          <p id="subtitle">A shared office for your AI team.</p>
+        </div>
+        <div id="counts" class="counts" aria-label="Agent status totals"></div>
+      </section>
+      <section id="floor" aria-label="Interactive office floor">
+        <div id="viewport">
+          <canvas
+            id="scene"
+            aria-label="3D office. Drag to orbit, scroll to zoom, or select an agent in the directory."
+          ></canvas>
+          <div class="floor-stamp">
+            <i data-icon="layers"></i><b>Floor 01</b><span></span>Main office
+          </div>
+          <div id="load" role="status">Opening the office…</div>
+          <span id="hover-tag" hidden></span>
+          <div class="viewbar">
+            <button id="coffee" role="switch" aria-checked="false">
+              <i data-icon="coffee"></i>Coffee run<span class="switch"></span>
+            </button>
+          </div>
+          <div class="camerabar">
+            <button id="zoom-out" aria-label="Zoom out" title="Zoom out">
+              <i data-icon="minus"></i></button
+            ><button id="zoom-in" aria-label="Zoom in" title="Zoom in">
+              <i data-icon="plus"></i></button
+            ><span></span
+            ><button id="reset" aria-label="Reset camera" title="Reset camera">
+              <i data-icon="reset"></i></button
+            ><button
+              id="expand"
+              aria-label="Expand floor view"
+              title="Expand floor view"
+            >
+              <i data-icon="expand"></i>
+            </button>
+          </div>
+        </div>
+        <div class="floor-caption">
+          <span
+            ><i data-icon="orbit"></i>Drag to orbit <b>·</b> Scroll to zoom
+            <b>·</b> Select a desk</span
+          ><span id="desks"></span>
+        </div>
+        <section class="active-section">
+          <div class="section-title">
+            <i class="pulse"></i>
+            <h2>Working now</h2>
+          </div>
+          <div id="active-agents"></div>
+        </section>
+      </section>
+      <section id="directory" hidden aria-label="Agent directory">
+        <div class="filters">
+          <label class="search"
+            ><i data-icon="search"></i
+            ><input
+              id="search"
+              type="search"
+              placeholder="Find an agent or role"
+              aria-label="Find an agent or role" /></label
+          ><select id="department" aria-label="Filter by department">
+            <option value="">All departments</option></select
+          ><select id="status" aria-label="Filter by status">
+            <option value="">All statuses</option>
+            <option>working</option>
+            <option>idle</option>
+            <option>paused</option>
+          </select>
+        </div>
+        <div id="results" aria-live="polite"></div>
+      </section>
+    </main>
+    <dialog id="details" aria-labelledby="detail-name">
+      <div id="detail-content"></div>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

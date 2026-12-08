@@ -1,0 +1,154 @@
+[
+  {
+    "id": "jarvis",
+    "name": "Jarvis",
+    "role": "CEO, AI Orchestrator",
+    "department": "Executive",
+    "status": "working",
+    "currentTask": "Coordinating the afternoon handoff across departments."
+  },
+  {
+    "id": "friday",
+    "name": "Friday",
+    "role": "Sales Manager",
+    "department": "Sales",
+    "status": "paused",
+    "currentTask": "Review the sales pipeline and assign follow-ups."
+  },
+  {
+    "id": "lead-generator",
+    "name": "Lead Generator",
+    "role": "Prospecting Specialist",
+    "department": "Sales",
+    "status": "paused",
+    "currentTask": "Prepare the next list of qualified prospects."
+  },
+  {
+    "id": "sales-caller",
+    "name": "Sales Caller",
+    "role": "Outbound Calling Specialist",
+    "department": "Sales",
+    "status": "paused",
+    "currentTask": "Follow up with this week’s priority leads."
+  },
+  {
+    "id": "email-outreach",
+    "name": "Email Outreach",
+    "role": "Outreach Specialist",
+    "department": "Sales",
+    "status": "paused",
+    "currentTask": "Draft the next introduction sequence."
+  },
+  {
+    "id": "edith",
+    "name": "Edith",
+    "role": "Customer Service Specialist",
+    "department": "Customer Service",
+    "status": "paused",
+    "currentTask": "Review incoming customer requests."
+  },
+  {
+    "id": "ultron",
+    "name": "Ultron",
+    "role": "Pricing Analyst",
+    "department": "Pricing",
+    "status": "paused",
+    "currentTask": "Update the lane pricing comparison."
+  },
+  {
+    "id": "karen",
+    "name": "Karen",
+    "role": "CFO",
+    "department": "Finance",
+    "status": "paused",
+    "currentTask": "Prepare the weekly cash flow review."
+  },
+  {
+    "id": "accountant",
+    "name": "Accountant",
+    "role": "Accountant",
+    "department": "Finance",
+    "status": "paused",
+    "currentTask": "Reconcile the latest vendor invoices."
+  },
+  {
+    "id": "tax-advisor",
+    "name": "Tax Advisor",
+    "role": "Tax Advisor",
+    "department": "Finance",
+    "status": "paused",
+    "currentTask": "Review the quarterly filing checklist."
+  },
+  {
+    "id": "head-of-legal",
+    "name": "Head of Legal",
+    "role": "Head of Legal",
+    "department": "Legal",
+    "status": "paused",
+    "currentTask": "Review the supplier agreement."
+  },
+  {
+    "id": "dum-e",
+    "name": "DUM-E",
+    "role": "Security Specialist",
+    "department": "Security",
+    "status": "paused",
+    "currentTask": "Review the office access log."
+  },
+  {
+    "id": "marketing-strategist",
+    "name": "Marketing Strategist",
+    "role": "Marketing Strategist",
+    "department": "Marketing",
+    "status": "paused",
+    "currentTask": "Plan the next campaign brief."
+  },
+  {
+    "id": "editor-in-chief",
+    "name": "Editor in Chief",
+    "role": "Editor in Chief",
+    "department": "SleuthLeads News Desk",
+    "status": "working",
+    "currentTask": "Editing the evening freight briefing."
+  },
+  {
+    "id": "freight-news-scout",
+    "name": "Freight News Scout",
+    "role": "Freight Reporter",
+    "department": "SleuthLeads News Desk",
+    "status": "working",
+    "currentTask": "Gathering freight updates for the evening edition."
+  },
+  {
+    "id": "supply-chain-news-scout",
+    "name": "Supply Chain News Scout",
+    "role": "Supply Chain Reporter",
+    "department": "SleuthLeads News Desk",
+    "status": "paused",
+    "currentTask": "Track port activity for the next briefing."
+  },
+  {
+    "id": "caption-writer",
+    "name": "Caption Writer",
+    "role": "Caption Writer",
+    "department": "SleuthLeads News Desk",
+    "status": "paused",
+    "currentTask": "Write captions for the evening edition."
+  },
+  {
+    "id": "carousel-copywriter",
+    "name": "Carousel Copywriter",
+    "role": "Carousel Copywriter",
+    "department": "SleuthLeads News Desk",
+    "status": "paused",
+    "currentTask": "Outline the next supply chain carousel."
+  },
+  {
+    "id": "carousel-designer",
+    "name": "Carousel Designer",
+    "role": "Carousel Designer",
+    "department": "SleuthLeads News Desk",
+    "status": "paused",
+    "currentTask": "Lay out the next freight news carousel."
+  }
+]
