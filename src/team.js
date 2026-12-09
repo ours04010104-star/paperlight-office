@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { box, cylinder, label, texture } from './geometry.js'
 import { characters } from './models.js'
+import { makeStatusBadge } from './statusBadge.js'
+import { createCoffeeRun } from './coffeeRun.js'
 
 const zones = [
   { dept: 'Executive', x: -7.2, z: -4.7, cols: 1, w: 3.1, raised: 0.42 },
@@ -32,7 +34,7 @@ const off = new THREE.MeshStandardMaterial({
 })
 function activeDisplay(task) {
   const map = texture(512, 320, (c, w, h) => {
-    c.fillStyle = '#77ae9c'
+    c.fillStyle = '#bdffdd'
     c.fillRect(0, 0, w, h)
     c.fillStyle = '#173e33'
     c.fillRect(22, 25, 10, 10)
@@ -54,7 +56,7 @@ function activeDisplay(task) {
     }
     c.fillText(line, 23, y)
   })
-  return new THREE.MeshBasicMaterial({ map })
+  return new THREE.MeshBasicMaterial({ map, toneMapped: false })
 }
 function pose(person, clip) {
   person.mixer.stopAllAction()
@@ -73,6 +75,7 @@ function makeStation(
   width,
   index,
   zone,
+  location,
 ) {
   const g = new THREE.Group()
   g.position.set(x, y, z)
@@ -94,11 +97,15 @@ function makeStation(
   })
   lib.place('chair', g, 0, 0.02, -0.91, { height: 1.46, angle: 0.04 })
   const monitorX = -width * 0.235
-  lib.place('monitor', g, monitorX, deskHeight, -0.22, {
+  const atDesk = location.room === 'Desk'
+  const monitor = lib.place('monitor', g, monitorX, deskHeight, -0.22, {
     height: 0.74,
     angle: 1.35,
-    screen: agent.status === 'working' ? activeDisplay(agent.currentTask) : off,
+    screen: atDesk ? activeDisplay(agent.currentTask) : off,
   })
+  // Leave working displays on swivel stands outside the merged static furniture.
+  const liveDisplay = atDesk ? monitor.anchor : null
+  if (liveDisplay) movers.attach(liveDisplay)
   lib.place('keyboard', g, 0.02, deskHeight + 0.012, -0.26, {
     width: 0.56,
     angle: Math.PI - 0.03,
@@ -121,12 +128,25 @@ function makeStation(
       angle: 0.14,
     })
   }
-  if (agent.status === 'paused') {
+  if (!atDesk) {
     box(g, 0.31, deskHeight + 0.105, 0.35, 0.55, 0.2, 0.05, '#755b40')
-    label(g, 0.31, deskHeight + 0.105, 0.38, 0.53, 0.17, 'Paused', {
-      bg: '#ebd5a4',
-      fg: '#4e4132',
-    })
+    label(
+      g,
+      0.31,
+      deskHeight + 0.105,
+      0.38,
+      0.53,
+      0.17,
+      location.meeting
+        ? 'Meeting'
+        : agent.status === 'paused'
+          ? 'Paused'
+          : 'On break',
+      {
+        bg: '#ebd5a4',
+        fg: '#4e4132',
+      },
+    )
   }
   if (index % 3 === 0)
     lib.place('plant', g, width * 0.39, deskHeight, -0.12, {
@@ -145,25 +165,30 @@ function makeStation(
         i ? '#ded8be' : swatches[index % swatches.length],
       ).rotation.y = i * 0.13
   }
-  const origin = new THREE.Vector3(
+  const deskSeat = new THREE.Vector3(
     -0.9 * Math.sin(direction) + x,
     y + 0.72,
     -0.9 * Math.cos(direction) + z,
   )
+  const seat = location.seat
+  const origin = seat ? new THREE.Vector3(seat.x, seat.y, seat.z) : deskSeat
+  const facing = seat?.angle ?? direction
   const instance = lib.place(
     characters[index % characters.length],
     movers,
     origin.x,
     origin.y,
     origin.z,
-    { height: 1.68, angle: direction },
+    { height: 1.68, angle: facing },
   )
   const person = {
     ...instance,
     mixer: new THREE.AnimationMixer(instance.object),
     agent,
     origin,
-    direction,
+    direction: facing,
+    deskSeat,
+    location,
     phase: index * 0.83,
   }
   person.anchor.name = 'agent-' + agent.id
@@ -172,16 +197,13 @@ function makeStation(
   person.arms = [bone('arm-left'), bone('arm-right')]
   person.torso = bone('torso')
   if (person.torso && agent.status === 'idle') person.torso.rotation.x = -0.24
-  // The cup follows the hand bone throughout the optional walking cycle.
-  const hand = person.arms[1]
-  if (hand) {
-    const scale = person.anchor.scale.x
-    person.cup = lib.place('mug', hand, -0.025, -0.105, 0.04, {
-      height: 0.24 / scale,
-      angle: 0.6,
-    }).anchor
-    person.cup.visible = false
-  }
+  const scale = instance.anchor.scale.y
+  // The sit clip translates the root downward in the model's local units.
+  const seatOffset = bone('root')?.position.y ?? 0
+  person.seatedBadgeY = (1.68 + 0.34) / scale + seatOffset
+  person.badge = makeStatusBadge(agent.status, scale)
+  person.badge.position.y = person.seatedBadgeY
+  instance.anchor.add(person.badge)
   const proxy = new THREE.Mesh(
     new THREE.BoxGeometry(width, 2.25, 1.95),
     new THREE.MeshBasicMaterial({ visible: false }),
@@ -195,11 +217,12 @@ function makeStation(
   )
   actorProxy.userData.id = agent.id
   person.actorProxy = actorProxy
-  return { person, proxy, actorProxy }
+  return { person, proxy, actorProxy, liveDisplay }
 }
-export function installTeam(lib, furniture, movers, agents) {
+export function installTeam(lib, furniture, movers, agents, locations) {
   const people = [],
     proxies = [],
+    displays = [],
     counts = new Map(),
     groups = new Set()
   for (const [i, a] of agents.entries()) {
@@ -212,7 +235,7 @@ export function installTeam(lib, furniture, movers, agents) {
     counts.set(zone.dept, index + 1)
     const x = zone.x + (index % zone.cols) * (zone.dx || 2.5),
       z = zone.z + Math.floor(index / zone.cols) * (zone.dz || 2.7)
-    const { person, proxy, actorProxy } = makeStation(
+    const { person, proxy, actorProxy, liveDisplay } = makeStation(
       lib,
       furniture,
       movers,
@@ -223,8 +246,10 @@ export function installTeam(lib, furniture, movers, agents) {
       zone.w || 2.14,
       i,
       zone,
+      locations.get(a.id),
     )
     people.push(person)
+    if (liveDisplay) displays.push(liveDisplay)
     proxies.push(proxy, actorProxy)
     if (!groups.has(zone.dept) && !zone.raised) {
       groups.add(zone.dept)
@@ -253,63 +278,26 @@ export function installTeam(lib, furniture, movers, agents) {
     }
   }
   proxies.forEach((p) => movers.add(p))
-  // Prefer a desk beside the front cross-aisle, independent of the agent name.
+  // A resting teammate takes coffee first. Meeting participants stay together.
   const crossAisle = new THREE.Vector3(8, 0.75, 4.9)
-  const runner = [...people].sort(
-    (a, b) =>
-      a.origin.distanceToSquared(crossAisle) -
-      b.origin.distanceToSquared(crossAisle),
-  )[0]
-  let coffee = false,
-    elapsed = 0,
-    path = [],
-    lengths = [],
-    total = 0
-  function setCoffee(value) {
-    if (!runner) return
-    coffee = value
-    elapsed = 0
-    if (runner.cup) runner.cup.visible = value
-    pose(runner, value ? 'walk' : 'sit')
-    runner.anchor.position.copy(runner.origin)
-    runner.anchor.rotation.y = runner.direction
-    if (!value && runner.agent.status === 'idle' && runner.torso)
-      runner.torso.rotation.x = -0.24
-    const { x, z } = runner.origin
-    path = [
-      [x, z],
-      [x, 3.83],
-      [-4.32, 3.83],
-      [-4.32, 0.92],
-      [-4.32, 3.83],
-      [x, 3.83],
-      [x, z],
-    ]
-    lengths = path
-      .slice(1)
-      .map(([px, pz], i) => Math.hypot(px - path[i][0], pz - path[i][1]))
-    total = lengths.reduce((a, b) => a + b, 0)
-  }
+  const runner =
+    people.find((p) => p.location.room === 'Break room') ||
+    people
+      .filter((p) => !p.location.meeting)
+      .sort(
+        (a, b) =>
+          a.origin.distanceToSquared(crossAisle) -
+          b.origin.distanceToSquared(crossAisle),
+      )[0]
+  const coffeeRun = runner ? createCoffeeRun(lib, runner, pose) : null
   function update(dt, time, reduced) {
+    coffeeRun?.advance(dt)
     for (const p of people) {
-      if (coffee && p === runner) {
-        elapsed += dt * 1.38
-        let distance = elapsed % total,
-          seg = 0
-        while (seg < lengths.length - 1 && distance > lengths[seg])
-          distance -= lengths[seg++]
-        const [sx, sz] = path[seg],
-          [ex, ez] = path[seg + 1],
-          fraction = distance / (lengths[seg] || 1)
-        p.anchor.position.set(
-          sx + (ex - sx) * fraction,
-          0.04,
-          sz + (ez - sz) * fraction,
-        )
-        p.anchor.rotation.y = Math.atan2(ex - sx, ez - sz)
-        p.mixer.update(dt * 1.15)
-        if (p.arms[1]) p.arms[1].rotation.x = -0.85
-      } else if (p.agent.status === 'working' && !reduced) {
+      if (
+        !(p === runner && coffeeRun?.active) &&
+        p.location.room === 'Desk' &&
+        !reduced
+      ) {
         for (let i = 0; i < 2; i++)
           if (p.arms[i])
             p.arms[i].rotation.x =
@@ -321,5 +309,14 @@ export function installTeam(lib, furniture, movers, agents) {
       p.actorProxy.updateMatrixWorld()
     }
   }
-  return { people, proxies, setCoffee, update }
+  return {
+    people,
+    proxies,
+    displays,
+    runner,
+    setCoffee(value) {
+      coffeeRun?.setActive(value)
+    },
+    update,
+  }
 }

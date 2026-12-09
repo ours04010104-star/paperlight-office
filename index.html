@@ -47,13 +47,22 @@
             aria-label="3D office. Drag to orbit, scroll to zoom, or select an agent in the directory."
           ></canvas>
           <div class="floor-stamp">
-            <i data-icon="layers"></i><b>Floor 01</b><span></span>Main office
+            <i data-icon="layers"></i><b>Floor 01</b><span></span>
+            <select id="room-view" aria-label="Jump to a room" disabled>
+              <option value="">Go to room</option>
+              <option>Whole floor</option>
+              <option>Break room</option>
+              <option>Conference room</option>
+            </select>
           </div>
           <div id="load" role="status">Opening the office…</div>
           <span id="hover-tag" hidden></span>
           <div class="viewbar">
             <button id="coffee" role="switch" aria-checked="false">
               <i data-icon="coffee"></i>Coffee run<span class="switch"></span>
+            </button>
+            <button id="follow-runner" aria-pressed="false" hidden>
+              Follow runner
             </button>
           </div>
           <div class="camerabar">
@@ -76,7 +85,7 @@
         <div class="floor-caption">
           <span
             ><i data-icon="orbit"></i>Drag to orbit <b>·</b> Scroll to zoom
-            <b>·</b> Select a desk</span
+            <b>·</b> Select an agent or desk</span
           ><span id="desks"></span>
         </div>
         <section class="active-section">

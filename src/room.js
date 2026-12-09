@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { box, cylinder, label, mat, texture, seeded } from './geometry.js'
+import { wingWidth, conferenceSeats } from './locations.js'
+import { buildBreakRoom } from './breakRoom.js'
 
 const oak = '#aa8158',
   walnut = '#614435',
@@ -263,25 +265,28 @@ function plant(p, lib, x, y, z, h) {
 }
 export function makeRoom(p, lib, agents) {
   // The plinth and cutaway walls keep all workstations visible from the home view.
-  box(p, 0, -0.32, 0, 22.8, 0.54, 15.9, trim)
-  box(p, 0, -0.12, 0, 22.64, 0.26, 15.74, walnut)
+  const center = wingWidth / 2
+  box(p, center, -0.32, 0, 22.8 + wingWidth, 0.54, 15.9, trim)
+  box(p, center, -0.12, 0, 22.64 + wingWidth, 0.26, 15.74, walnut)
   box(
     p,
-    0,
+    center,
     -0.012,
     0,
-    22.45,
+    22.45 + wingWidth,
     0.075,
     15.55,
     new THREE.MeshStandardMaterial({ map: woodMap, roughness: 0.88 }),
   )
-  box(p, 0, 2.05, -7.68, 22.62, 4.1, 0.24, '#e7d6b5')
+  box(p, center, 2.05, -7.68, 22.62 + wingWidth, 4.1, 0.24, '#e7d6b5')
   box(p, -11.2, 1.95, -1.5, 0.26, 3.9, 12.45, '#e7d9b9')
-  box(p, 0, 0.45, -7.48, 22.5, 0.83, 0.12, '#849783')
+  box(p, center, 0.45, -7.48, 22.5 + wingWidth, 0.83, 0.12, '#849783')
   box(p, -11.03, 0.45, -1.5, 0.1, 0.83, 12.35, '#849783')
-  box(p, 0, 0.92, -7.44, 22.5, 0.1, 0.15, cream)
+  box(p, center, 0.92, -7.44, 22.5 + wingWidth, 0.1, 0.15, cream)
   box(p, -11.0, 0.92, -1.5, 0.14, 0.1, 12.35, cream)
-  box(p, 0, 4.1, -7.66, 22.77, 0.12, 0.39, oak)
+  box(p, center, 4.1, -7.66, 22.77 + wingWidth, 0.12, 0.39, oak)
+  windows(p, 14.26, 2.4, -7.49, 6.22, 2.05)
+  buildBreakRoom(p, lib)
   box(p, -11.2, 3.91, -1.5, 0.39, 0.12, 12.53, oak)
   windows(p, -11.045, 2.34, -4.02, 5.7, 2.16, Math.PI / 2)
   windows(p, -11.045, 2.34, 2.12, 5.69, 2.16, Math.PI / 2)
@@ -345,21 +350,20 @@ export function makeRoom(p, lib, agents) {
   rug(p, -7.23, 1.06, 5.59, 5.42, '#96a399', '#b8baa2', 0.026)
   rug(p, 7.54, 0.17, 7.56, 2.84, '#ad9f83', '#c2b398', 0.026)
   // Conference room half-height glass retains sightlines into the back corner.
-  rug(p, 8.05, -5.15, 5.72, 4.26, '#9eaa91', '#829880')
-  box(p, 8.05, 1.01, -5.12, 3.32, 0.18, 1.43, oak)
-  for (const dx of [-1.27, 1.27])
-    box(p, 8.05 + dx, 0.53, -5.12, 0.22, 0.9, 0.84, trim)
-  for (const dx of [-0.93, 0.93])
-    for (const s of [-1, 1])
-      lib.place('chair', p, 8.05 + dx, 0.055, -5.12 + s * 1.04, {
-        height: 1.34,
-        angle: s > 0 ? Math.PI : 0,
-      })
-  plant(p, lib, 8.05, 1.11, -5.12, 0.46)
+  rug(p, 11.63, -5.15, 13.12, 4.26, '#9eaa91', '#829880')
+  box(p, 11.63, 1.01, -5.12, 12.13, 0.18, 1.48, oak)
+  for (const x of [6.7, 10.0, 13.4, 16.6])
+    box(p, x, 0.53, -5.12, 0.25, 0.9, 0.9, trim)
+  for (const seat of conferenceSeats)
+    lib.place('chair', p, seat.x, 0.055, seat.z, {
+      height: 1.46,
+      angle: seat.angle,
+    })
+  for (const x of [7.65, 12.12, 15.88]) plant(p, lib, x, 1.11, -5.12, 0.44)
   whiteboard(p)
   // The overhead beam and dome lights define the conference-room ceiling
   // without placing a roof between the desks and the orbit camera.
-  for (const x of [6.55, 9.47]) {
+  for (const x of [6.55, 10.1, 13.65, 17.2]) {
     box(p, x, 3.91, -6.36, 0.082, 0.1, 2.22, '#796a50')
     cylinder(p, x, 3.57, -5.28, 0.019, 0.019, 0.62, trim)
     cylinder(p, x, 3.18, -5.28, 0.085, 0.35, 0.25, '#536c59')
@@ -375,6 +379,8 @@ export function makeRoom(p, lib, agents) {
   for (const [x, z, w, d] of [
     [5.01, -5.12, 0.045, 4.7],
     [9.08, -2.81, 4.15, 0.045],
+    [14.75, -2.81, 6.97, 0.045],
+    [18.22, -5.12, 0.045, 4.7],
   ]) {
     const panel = box(p, x, 1.11, z, w, 2.15, d, glass)
     panel.castShadow = false

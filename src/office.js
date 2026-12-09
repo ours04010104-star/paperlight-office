@@ -4,11 +4,18 @@ import { batchStatic, texture } from './geometry.js'
 import { loadModels } from './models.js'
 import { makeRoom } from './room.js'
 import { installTeam } from './team.js'
+import { wingWidth } from './locations.js'
 
 const homeDirection = new THREE.Vector3(12, 16.6, 28).normalize()
-const homeTarget = new THREE.Vector3(0, 1.35, 0)
+const homeTarget = new THREE.Vector3(wingWidth / 2, 1.35, 0)
+const followDirection = new THREE.Vector3(0.26, 0.88, 1).normalize()
 const up = new THREE.Vector3(0, 1, 0)
-export async function createOffice(agents, onSelect) {
+export async function createOffice(
+  agents,
+  locations,
+  onSelect,
+  onFollowChange,
+) {
   const canvas = document.querySelector('#scene'),
     viewport = canvas.parentElement
   const renderer = new THREE.WebGLRenderer({
@@ -28,14 +35,16 @@ export async function createOffice(agents, onSelect) {
   scene.background = new THREE.Color('#dce4d4')
   scene.add(new THREE.HemisphereLight('#fff6e5', '#a8b0a3', 1.55))
   const sun = new THREE.DirectionalLight('#ffe0b6', 2.6)
-  sun.position.set(-9, 17, 8)
+  sun.position.set(-9 + wingWidth / 2, 20, 8)
+  sun.target.position.x = wingWidth / 2
+  scene.add(sun.target)
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
   Object.assign(sun.shadow.camera, {
-    left: -16,
-    right: 16,
-    top: 16,
-    bottom: -16,
+    left: -22,
+    right: 22,
+    top: 22,
+    bottom: -22,
     near: 0.5,
     far: 55,
   })
@@ -96,14 +105,15 @@ export async function createOffice(agents, onSelect) {
     }),
   )
   shade.rotation.x = -Math.PI / 2
-  shade.position.set(0.35, -0.597, 0.3)
+  shade.scale.x = 1 + wingWidth / 22.8
+  shade.position.set(0.35 + wingWidth / 2, -0.597, 0.3)
   scene.add(shade)
   const staticRoom = new THREE.Group(),
     movers = new THREE.Group()
   scene.add(staticRoom, movers)
   const library = await loadModels()
   makeRoom(staticRoom, library, agents)
-  const team = installTeam(library, staticRoom, movers, agents)
+  const team = installTeam(library, staticRoom, movers, agents, locations)
   // Local contact shadows under furniture soften the small diorama-scale details.
   for (const p of team.people) {
     const blob = new THREE.Mesh(
@@ -111,7 +121,7 @@ export async function createOffice(agents, onSelect) {
       shade.material,
     )
     blob.rotation.x = -Math.PI / 2
-    blob.position.set(p.origin.x, p.origin.y - 0.702, p.origin.z + 0.45)
+    blob.position.set(p.deskSeat.x, p.deskSeat.y - 0.702, p.deskSeat.z + 0.45)
     blob.position.y += 0.035
     staticRoom.add(blob)
   }
@@ -135,6 +145,7 @@ export async function createOffice(agents, onSelect) {
     intro = true,
     focus = null,
     isCoffee = false,
+    following = false,
     hoverId = null
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
   if (motion.matches) intro = false
@@ -151,7 +162,7 @@ export async function createOffice(agents, onSelect) {
     // Fit the whole cutaway at any viewport shape. Docked controls occupy the corners.
     let xa = 0,
       ya = 0
-    for (const x of [-11.5, 11.5])
+    for (const x of [-11.5, 11.5 + wingWidth])
       for (const z of [-8, 8])
         for (const y of [-0.6, z < 0 || x < 0 ? 4.2 : 0.7]) {
           const pt = new THREE.Vector3(x, y, z).sub(homeTarget)
@@ -230,7 +241,7 @@ export async function createOffice(agents, onSelect) {
     focus = null
   }
   controls.addEventListener('start', cancelFlight)
-  function fly(target, zoom) {
+  function fly(target, zoom, direction = homeDirection) {
     cancelFlight()
     clearHover()
     focus = {
@@ -238,7 +249,7 @@ export async function createOffice(agents, onSelect) {
       from: controls.target.clone(),
       to: target.clone(),
       pos: camera.position.clone(),
-      end: target.clone().addScaledVector(homeDirection, 46),
+      end: target.clone().addScaledVector(direction, 46),
       zoom: camera.zoom,
       endZoom: zoom,
     }
@@ -246,6 +257,19 @@ export async function createOffice(agents, onSelect) {
   let last = performance.now(),
     lastShadow = 0,
     time = 0
+  const trackingTarget = new THREE.Vector3()
+  const trackingStep = new THREE.Vector3()
+  function setFollow(value) {
+    following = Boolean(value && isCoffee)
+    onFollowChange(following)
+    if (following) {
+      trackingTarget.copy(team.runner.anchor.position)
+      trackingTarget.y = 1.12
+      fly(trackingTarget, 2.5, followDirection)
+    } else {
+      cancelFlight()
+    }
+  }
   function frame(now) {
     requestAnimationFrame(frame)
     if (document.hidden || !viewport.offsetWidth) {
@@ -264,6 +288,19 @@ export async function createOffice(agents, onSelect) {
       camera.updateProjectionMatrix()
       if (t === 1) intro = false
     }
+    team.update(dt, time, motion.matches)
+    if (following) {
+      trackingTarget.copy(team.runner.anchor.position)
+      trackingTarget.y = 1.12
+      if (focus) {
+        focus.to.copy(trackingTarget)
+        focus.end.copy(trackingTarget).addScaledVector(followDirection, 46)
+      } else {
+        trackingStep.subVectors(trackingTarget, controls.target)
+        controls.target.add(trackingStep)
+        camera.position.add(trackingStep)
+      }
+    }
     if (focus) {
       const t = motion.matches ? 1 : Math.min((now - focus.start) / 680, 1),
         s = t * t * (3 - 2 * t)
@@ -273,17 +310,28 @@ export async function createOffice(agents, onSelect) {
       camera.updateProjectionMatrix()
       if (t === 1) focus = null
     }
-    team.update(dt, time, motion.matches)
     if (isCoffee && now - lastShadow > 150) {
       renderer.shadowMap.needsUpdate = true
       lastShadow = now
     }
     controls.update()
+    const heading = controls.getAzimuthalAngle()
+    for (const display of team.displays) display.rotation.y = heading
     renderer.render(scene, camera)
   }
   requestAnimationFrame(frame)
   return {
+    canRunCoffee: Boolean(team.runner),
+    runnerId: team.runner?.agent.id,
+    viewRoom(room) {
+      setFollow(false)
+      if (room === 'Break room') fly(new THREE.Vector3(18.0, 1.1, 2.4), 1.94)
+      else if (room === 'Conference room')
+        fly(new THREE.Vector3(11.6, 1.2, -5.12), 2.25)
+      else fly(homeTarget, 1)
+    },
     reset() {
+      setFollow(false)
       fly(homeTarget, 1)
     },
     zoom(factor) {
@@ -296,13 +344,27 @@ export async function createOffice(agents, onSelect) {
       camera.updateProjectionMatrix()
     },
     focus(id) {
+      setFollow(false)
       const p = team.people.find((p) => p.agent.id === id)
-      if (p) fly(new THREE.Vector3(p.origin.x, 1.2, p.origin.z + 0.35), 2.65)
+      if (p)
+        fly(
+          new THREE.Vector3(
+            p.anchor.position.x,
+            1.2,
+            p.anchor.position.z + 0.15,
+          ),
+          2.65,
+        )
     },
     coffee(value) {
       isCoffee = value
       team.setCoffee(value)
+      if (!value && following) {
+        setFollow(false)
+        fly(homeTarget, 1)
+      }
       renderer.shadowMap.needsUpdate = true
     },
+    follow: setFollow,
   }
 }

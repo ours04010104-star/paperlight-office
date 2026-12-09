@@ -1,5 +1,5 @@
 import './style.css'
-import { createOffice } from './office.js'
+import { assignLocations } from './locations.js'
 
 const $ = (id) => document.getElementById(id)
 const paths = {
@@ -43,6 +43,7 @@ const palette = [
   ['#ecd8cf', '#805c4a'],
 ]
 let agents = [],
+  locations = new Map(),
   office = null,
   coffee = false,
   tab = 'floor',
@@ -87,6 +88,7 @@ function validate(data) {
         (k) => typeof a[k] === 'string' && a[k].trim(),
       ) ||
       !statuses.includes(a.status) ||
+      (a.meetingId != null && typeof a.meetingId !== 'string') ||
       ids.has(a.id)
     )
       throw new Error(
@@ -96,10 +98,32 @@ function validate(data) {
   }
   return data
 }
+function currentRoom(id) {
+  return coffee && office?.runnerId === id
+    ? 'Coffee run'
+    : locations.get(id).room
+}
+function showOccupancy() {
+  const roomCounts = new Map()
+  for (const agent of agents) {
+    const name = currentRoom(agent.id)
+    roomCounts.set(name, (roomCounts.get(name) || 0) + 1)
+  }
+  const phrases = {
+    Desk: 'at desks',
+    'Break room': 'in break room',
+    'Conference room': 'in conference',
+    'Coffee run': 'on coffee run',
+  }
+  $('desks').textContent = [...roomCounts]
+    .map(([name, n]) => n + ' ' + phrases[name])
+    .join(' · ')
+}
 function showDetails(id) {
   const a = agents.find((agent) => agent.id === id)
   if (!a) return
   selected = id
+  const place = locations.get(id)
   $('detail-content').innerHTML =
     '<div class="detail-top"><p class="overline">AGENT PROFILE</p><button class="icon-btn" id="close" aria-label="Close agent profile"><i data-icon="close"></i></button></div>' +
     avatar(a, 'detail-avatar') +
@@ -112,10 +136,27 @@ function showDetails(id) {
     '</div>' +
     '<div class="detail-block"><p class="overline">DEPARTMENT</p>' +
     escape(a.department) +
-    '</div><div class="detail-block"><p class="overline">CURRENT TASK</p>' +
+    '</div><div class="detail-block"><p class="overline">LOCATION</p>' +
+    escape(currentRoom(id)) +
+    '</div>' +
+    (place.meeting
+      ? '<div class="detail-block"><p class="overline">MEETING</p>' +
+        escape(place.meeting) +
+        '<br>' +
+        agents
+          .filter(
+            (other) =>
+              other.id !== id &&
+              locations.get(other.id).meeting === place.meeting,
+          )
+          .map((other) => escape(other.name))
+          .join(', ') +
+        '</div>'
+      : '') +
+    '<div class="detail-block"><p class="overline">CURRENT TASK</p>' +
     escape(a.currentTask) +
     '</div>' +
-    (office ? '<button class="primary" id="find-desk">View desk</button>' : '')
+    (office ? '<button class="primary" id="find-desk">Find agent</button>' : '')
   icons($('details'))
   $('close').onclick = () => $('details').close()
   if ($('find-desk'))
@@ -218,7 +259,7 @@ function setup() {
           '</small></span><i data-icon="inspect"></i></button>',
       )
       .join('') || '<span class="empty">No agents are working.</span>'
-  $('desks').textContent = agents.length + ' occupied desks'
+  showOccupancy()
   icons()
   switchTab('floor')
   $('floor-tab').onclick = () => switchTab('floor')
@@ -246,24 +287,37 @@ function setup() {
   $('zoom-in').onclick = () => office?.zoom(1.22)
   $('zoom-out').onclick = () => office?.zoom(1 / 1.22)
   $('reset').onclick = () => office?.reset()
+  $('room-view').onchange = (event) => {
+    office?.viewRoom(event.target.value)
+    event.target.value = ''
+  }
   $('coffee').onclick = () => {
     if (office) {
       coffee = !coffee
       office.coffee(coffee)
       $('coffee').setAttribute('aria-checked', coffee)
+      $('follow-runner').hidden = !coffee
+      showOccupancy()
     }
   }
+  $('follow-runner').onclick = () =>
+    office?.follow($('follow-runner').getAttribute('aria-pressed') !== 'true')
 }
 async function start() {
-  const buttons = ['coffee', 'zoom-in', 'zoom-out', 'reset']
+  const buttons = ['coffee', 'zoom-in', 'zoom-out', 'reset', 'room-view']
   buttons.forEach((id) => ($(id).disabled = true))
   try {
     const response = await fetch(import.meta.env.BASE_URL + 'data/agents.json')
     if (!response.ok) throw new Error('The agent roster could not be loaded.')
     agents = validate(await response.json())
+    locations = assignLocations(agents)
     setup()
-    office = await createOffice(agents, showDetails)
+    const { createOffice } = await import('./office.js')
+    office = await createOffice(agents, locations, showDetails, (following) => {
+      $('follow-runner').setAttribute('aria-pressed', String(following))
+    })
     buttons.forEach((id) => ($(id).disabled = false))
+    $('coffee').disabled = !office.canRunCoffee
     $('load').hidden = true
   } catch (error) {
     console.error(error)
