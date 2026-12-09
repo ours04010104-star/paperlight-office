@@ -13,9 +13,8 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23254136'/%3E%3Cpath d='m7 14 13-6 13 6-13 6zm0 5 13 6 13-6v4l-13 6-13-6z' fill='%23e8e9bf'/%3E%3C/svg%3E"
     />
-    <script type="module" crossorigin src="./assets/index-BZ_EGJmj.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/three-Dsq2Z4AH.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-E5dOn9Cb.css">
+    <script type="module" crossorigin src="./assets/index-DC_cQXa_.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-_Z2mPbvN.css">
   </head>
   <body>
     <header class="masthead">
@@ -50,13 +49,22 @@
             aria-label="3D office. Drag to orbit, scroll to zoom, or select an agent in the directory."
           ></canvas>
           <div class="floor-stamp">
-            <i data-icon="layers"></i><b>Floor 01</b><span></span>Main office
+            <i data-icon="layers"></i><b>Floor 01</b><span></span>
+            <select id="room-view" aria-label="Jump to a room" disabled>
+              <option value="">Go to room</option>
+              <option>Whole floor</option>
+              <option>Break room</option>
+              <option>Conference room</option>
+            </select>
           </div>
           <div id="load" role="status">Opening the office…</div>
           <span id="hover-tag" hidden></span>
           <div class="viewbar">
             <button id="coffee" role="switch" aria-checked="false">
               <i data-icon="coffee"></i>Coffee run<span class="switch"></span>
+            </button>
+            <button id="follow-runner" aria-pressed="false" hidden>
+              Follow runner
             </button>
           </div>
           <div class="camerabar">
@@ -79,7 +87,7 @@
         <div class="floor-caption">
           <span
             ><i data-icon="orbit"></i>Drag to orbit <b>·</b> Scroll to zoom
-            <b>·</b> Select a desk</span
+            <b>·</b> Select an agent or desk</span
           ><span id="desks"></span>
         </div>
         <section class="active-section">
